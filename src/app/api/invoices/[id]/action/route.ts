@@ -14,6 +14,7 @@ import {
     stringifyError,
     updateInvoiceForTenant,
 } from '@/lib/fbr/submission-log'
+import { syncReversalState } from '@/lib/invoices/reversal-service'
 
 // POST /api/invoices/[id]/action  body: { action: 'validate' | 'confirm' }
 // validate → calls FBR validateinvoicedata (dry-run, no FBR number issued)
@@ -224,6 +225,11 @@ export async function POST(
                 durationMs: Date.now() - start,
             }),
         ])
+
+        // A reversal Debit Note accepted by FBR may complete the original sale's reversal
+        if (isValid && invoice.reversalOfId) {
+            await syncReversalState(tenant.id, invoiceId)
+        }
 
         return NextResponse.json({
             success: true,

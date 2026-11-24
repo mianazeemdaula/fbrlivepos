@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTenantFromSession } from '@/lib/tenant/context'
 import { prisma } from '@/lib/db/prisma'
+import { reversedQuantities } from '@/lib/invoices/reversal-service'
+import { REVERSAL_WINDOW_DAYS } from '@/lib/invoices/reversal'
 
 export async function DELETE(
     _req: NextRequest,
@@ -43,7 +45,7 @@ export async function GET(
     const { tenant } = await getTenantFromSession()
     const { id } = await params
 
-    const [invoice, latestSubmissionLog] = await Promise.all([
+    const [invoice, acceptedReversed, allReversed, latestSubmissionLog] = await Promise.all([
         prisma.invoice.findFirst({
             where: { id, tenantId: tenant.id },
             include: {
@@ -85,8 +87,23 @@ export async function GET(
                         registrationType: true,
                     },
                 },
+                reversalOf: { select: { id: true, invoiceNumber: true, diInvoiceNumber: true } },
+                reversals: {
+                    orderBy: { createdAt: 'asc' },
+                    select: {
+                        id: true,
+                        invoiceNumber: true,
+                        invoiceDate: true,
+                        status: true,
+                        diInvoiceNumber: true,
+                        totalAmount: true,
+                        reversalReason: true,
+                    },
+                },
             },
         }),
+        reversedQuantities(prisma, tenant.id, id, true),
+        reversedQuantities(prisma, tenant.id, id, false),
         prisma.fBRSubmissionLog.findFirst({
             where: {
                 tenantId: tenant.id,
@@ -136,6 +153,14 @@ export async function GET(
             diErrorMessage: invoice.diErrorMessage,
             qrCodeData: invoice.qrCodeData,
             createdAt: invoice.createdAt,
+            invoiceType: invoice.invoiceType ?? 'Sale Invoice',
+            invoiceDate: invoice.invoiceDate,
+            diEnvironment: invoice.diEnvironment,
+            reversalReason: invoice.reversalReason,
+            reversedAt: invoice.reversedAt,
+            reversalWindowDays: REVERSAL_WINDOW_DAYS,
+            reversalOf: invoice.reversalOf,
+            reversals: invoice.reversals.map((note) => ({ ...note, totalAmount: Number(note.totalAmount) })),
             latestSubmissionLog,
             seller: {
                 name: invoice.tenant.name,
@@ -155,6 +180,9 @@ export async function GET(
                 discount: item.discount != null ? Number(item.discount) : 0,
                 taxAmount: Number(item.taxAmount),
                 totalPrice: Number(item.lineTotal),
+                // Quantity reversed by Debit Notes FBR accepted / including notes not yet submitted
+                reversedQuantity: acceptedReversed.get(item.id) ?? 0,
+                reservedQuantity: allReversed.get(item.id) ?? 0,
                 product: {
                     name: item.product.name,
                     sku: item.product.sku ?? '',

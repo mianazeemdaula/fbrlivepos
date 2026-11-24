@@ -105,7 +105,13 @@ const CreateInvoiceSchema = z.object({
             }
         }),
     ).min(1),
-})
+    invoiceType: z.enum(['Sale Invoice', 'Debit Note']).default('Sale Invoice'),
+    // FBR-issued number of the original invoice; required for a Debit Note
+    invoiceRefNo: z.string().trim().optional(),
+}).refine(
+    (value) => value.invoiceType !== 'Debit Note' || !!value.invoiceRefNo,
+    { message: 'A Debit Note needs the original FBR invoice number.', path: ['invoiceRefNo'] },
+)
 
 export async function POST(req: NextRequest) {
     const { tenant, userId } = await getTenantFromSession()
@@ -310,7 +316,10 @@ export async function POST(req: NextRequest) {
                 totalAmount,
                 paymentMethod: body.paymentMethod,
                 status: 'DRAFT',
-                invoiceType: 'Sale Invoice',
+                invoiceType: body.invoiceType,
+                ...(body.invoiceType === 'Debit Note'
+                    ? { invoiceRefNo: body.invoiceRefNo, diReferenceInvoiceNo: body.invoiceRefNo }
+                    : {}),
                 diEnvironment,
                 items: { create: invoiceItems },
             },

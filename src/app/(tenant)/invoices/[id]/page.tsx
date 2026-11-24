@@ -1,8 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { formatPKTDateTime } from '@/lib/date'
+import { formatPKTDate, formatPKTDateTime } from '@/lib/date'
+import ReverseInvoiceModal from './ReverseInvoiceModal'
 
 interface InvoiceDetail {
     id: string
@@ -39,6 +41,21 @@ interface InvoiceDetail {
     diErrorMessage: string | null
     qrCodeData: string | null
     createdAt: string
+    invoiceType: string
+    invoiceDate: string
+    reversalReason: string | null
+    reversedAt: string | null
+    reversalWindowDays: number
+    reversalOf: { id: string; invoiceNumber: string; diInvoiceNumber: string | null } | null
+    reversals: Array<{
+        id: string
+        invoiceNumber: string
+        invoiceDate: string
+        status: string
+        diInvoiceNumber: string | null
+        totalAmount: number
+        reversalReason: string | null
+    }>
     latestSubmissionLog: {
         attempt: number
         responseCode: number | null
@@ -54,6 +71,9 @@ interface InvoiceDetail {
         unitPrice: number
         gstRate: number
         totalPrice: number
+        name: string
+        reversedQuantity: number
+        reservedQuantity: number
         product: { name: string; sku: string }
     }>
 }
@@ -63,6 +83,7 @@ export default function InvoiceDetailPage() {
     const router = useRouter()
     const [invoice, setInvoice] = useState<InvoiceDetail | null>(null)
     const [loading, setLoading] = useState(true)
+    const [showReverse, setShowReverse] = useState(false)
 
     const formatJson = (value: unknown) => {
         if (value == null) {
@@ -91,22 +112,23 @@ export default function InvoiceDetailPage() {
         invoice?.diErrorMessage || invoice?.submissionError || invoice?.latestSubmissionLog?.error,
     )
 
-    useEffect(() => {
-        async function load() {
-            try {
-                const res = await fetch(`/api/invoices/${params.id}`)
-                if (res.ok) {
-                    const data = await res.json()
-                    setInvoice(data.invoice)
-                }
-            } catch {
-                // Ignore
-            } finally {
-                setLoading(false)
+    const load = useCallback(async () => {
+        try {
+            const res = await fetch(`/api/invoices/${params.id}`)
+            if (res.ok) {
+                const data = await res.json()
+                setInvoice(data.invoice)
             }
+        } catch {
+            // Ignore
+        } finally {
+            setLoading(false)
         }
-        load()
     }, [params.id])
+
+    useEffect(() => {
+        load()
+    }, [load])
 
     if (loading) {
         return (
@@ -130,6 +152,11 @@ export default function InvoiceDetailPage() {
         )
     }
 
+    const isDebitNote = invoice.invoiceType === 'Debit Note'
+    const acceptedByFbr = ['CONFIRMED', 'SUBMITTED'].includes(invoice.status) && !!invoice.diInvoiceNumber
+    const hasQtyLeft = invoice.items.some((item) => item.quantity - item.reservedQuantity > 0.0005)
+    const canReverse = !isDebitNote && acceptedByFbr && !invoice.reversedAt && hasQtyLeft
+
     return (
         <div className="p-4 lg:p-6">
             <button onClick={() => router.back()} className="mb-4 inline-block text-sm text-muted hover:text-ink">
@@ -144,8 +171,16 @@ export default function InvoiceDetailPage() {
                             Created {formatPKTDateTime(invoice.createdAt)} (PKT)
                         </p>
                     </div>
+                    <div className="flex flex-col items-end gap-2">
+                        <div className="flex items-center gap-2">
+                            {isDebitNote && (
+                                <span className="text-xs px-3 py-1 rounded-full border bg-surface-subtle text-ink border-border">Debit Note</span>
+                            )}
+                            {invoice.reversedAt && (
+                                <span className="text-xs px-3 py-1 rounded-full border bg-red-500/10 text-red-600 border-red-500/30">Reversed</span>
+                            )}
                     <span
-                        className={`text-xs px-3 py-1 rounded-full border ${invoice.status === 'SUBMITTED'
+                        className={`text-xs px-3 py-1 rounded-full border ${invoice.status === 'SUBMITTED' || invoice.status === 'CONFIRMED'
                             ? 'bg-green-500/10 text-green-400 border-green-500/30'
                             : invoice.status === 'FAILED'
                                 ? 'bg-red-500/10 text-red-600 border-red-500/30'
@@ -154,7 +189,51 @@ export default function InvoiceDetailPage() {
                     >
                         {invoice.status}
                     </span>
+                        </div>
+                        {canReverse && (
+                            <button
+                                onClick={() => setShowReverse(true)}
+                                className="rounded-lg border border-error-bg bg-error-bg px-3 py-1.5 text-xs font-medium text-error hover:opacity-90"
+                            >
+                                Cancel / Reverse in FBR
+                            </button>
+                        )}
+                    </div>
                 </div>
+
+                {isDebitNote && invoice.reversalOf && (
+                    <div className="mb-6 rounded-card border border-border bg-surface-subtle p-4 text-sm">
+                        <p className="text-ink">
+                            Reverses{' '}
+                            <Link href={`/invoices/${invoice.reversalOf.id}`} className="font-medium underline">{invoice.reversalOf.invoiceNumber}</Link>
+                            {invoice.reversalOf.diInvoiceNumber && (
+                                <span className="ml-1 font-mono text-xs text-muted">(FBR #{invoice.reversalOf.diInvoiceNumber})</span>
+                            )}
+                        </p>
+                        {invoice.reversalReason && <p className="mt-1 text-muted">Reason: {invoice.reversalReason}</p>}
+                    </div>
+                )}
+
+                {invoice.reversals.length > 0 && (
+                    <div className="mb-6 rounded-card border border-border bg-surface-subtle p-4 text-sm">
+                        <p className="mb-2 text-xs font-medium uppercase tracking-caps text-muted">Reversals (Debit Notes)</p>
+                        <ul className="space-y-1">
+                            {invoice.reversals.map((note) => (
+                                <li key={note.id} className="flex flex-wrap items-center justify-between gap-2">
+                                    <span>
+                                        <Link href={`/invoices/${note.id}`} className="font-medium text-ink underline">{note.invoiceNumber}</Link>
+                                        <span className="ml-2 text-muted">{formatPKTDate(note.invoiceDate)}</span>
+                                        {note.reversalReason && <span className="ml-2 text-muted">· {note.reversalReason}</span>}
+                                    </span>
+                                    <span className="flex items-center gap-3">
+                                        <span className="text-ink">PKR {note.totalAmount.toLocaleString()}</span>
+                                        <span className="text-xs text-muted">{note.status}</span>
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
 
                 {/* Buyer Info */}
                 <div className="grid grid-cols-2 gap-4 mb-6 text-sm md:grid-cols-4">
@@ -292,7 +371,12 @@ export default function InvoiceDetailPage() {
                         {invoice.items.map((item) => (
                             <tr key={item.id} className="border-b border-border">
                                 <td className="px-3 py-2 text-sm text-ink">{item.product.name}</td>
-                                <td className="px-3 py-2 text-right text-sm text-ink">{item.quantity}</td>
+                                <td className="px-3 py-2 text-right text-sm text-ink">
+                                    {item.quantity}
+                                    {item.reversedQuantity > 0 && (
+                                        <span className="block text-xs text-red-600">−{item.reversedQuantity} reversed</span>
+                                    )}
+                                </td>
                                 <td className="px-3 py-2 text-right text-sm text-ink">
                                     PKR {item.unitPrice.toLocaleString()}
                                 </td>
@@ -321,6 +405,26 @@ export default function InvoiceDetailPage() {
                     </div>
                 </div>
             </div>
+
+            {showReverse && invoice.diInvoiceNumber && (
+                <ReverseInvoiceModal
+                    invoiceId={invoice.id}
+                    invoiceNumber={invoice.invoiceNumber}
+                    diInvoiceNumber={invoice.diInvoiceNumber}
+                    invoiceDate={invoice.invoiceDate}
+                    windowDays={invoice.reversalWindowDays}
+                    items={invoice.items.map((item) => ({
+                        id: item.id,
+                        name: item.name || item.product.name,
+                        quantity: item.quantity,
+                        unitPrice: item.unitPrice,
+                        totalPrice: item.totalPrice,
+                        reservedQuantity: item.reservedQuantity,
+                    }))}
+                    onClose={() => setShowReverse(false)}
+                    onDone={load}
+                />
+            )}
         </div>
     )
 }

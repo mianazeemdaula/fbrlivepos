@@ -250,12 +250,21 @@ model Invoice {
   // Environment at time of creation — used to filter sandbox vs live invoices
   diEnvironment DIEnvironment @default(SANDBOX)
 
+  // Reversal: a Debit Note issued against a confirmed sale (FBR has no cancel API)
+  reversalOfId   String?
+  reversalOf     Invoice?  @relation("InvoiceReversal", fields: [reversalOfId], references: [id])
+  reversals      Invoice[] @relation("InvoiceReversal")
+  reversalReason String?
+  // Set on the original sale once confirmed Debit Notes cover every line in full
+  reversedAt     DateTime?
+
   submissionLogs FBRSubmissionLog[]
 
   @@unique([tenantId, invoiceNumber])
   @@index([tenantId])
   @@index([tenantId, status])
   @@index([tenantId, createdAt])
+  @@index([reversalOfId])
 }
 
 model InvoiceItem {
@@ -285,6 +294,8 @@ model InvoiceItem {
   discount                          Decimal? @db.Decimal(10, 2)
   sroScheduleNo                     String?
   sroItemSerialNo                   String?
+  // On a reversal Debit Note: the original sale line this line reverses
+  reversalOfItemId                  String?
 }
 
 // ─── LOGS ─────────────────────────────────────────────────────────────────────

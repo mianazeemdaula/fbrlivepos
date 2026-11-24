@@ -6,6 +6,7 @@ import { prisma } from '@/lib/db/prisma'
 import { buildDIPayload } from '@/lib/di/payload-builder'
 import { SCENARIO_DESCRIPTIONS, getRequiredScenarios } from '@/lib/di/scenarios'
 import { recordFBRSubmissionLog, stringifyError, updateInvoiceForTenant } from './submission-log'
+import { syncReversalState } from '@/lib/invoices/reversal-service'
 
 type SubmissionJobData = {
     tenantId: string
@@ -490,6 +491,11 @@ async function processSubmissionJob(jobData: SubmissionJobData, attemptsMade: nu
                 durationMs: Date.now() - start,
             }),
         ])
+
+        // A reversal Debit Note accepted by FBR may complete the original sale's reversal
+        if (isValid && invoice.reversalOfId) {
+            await syncReversalState(tenantId, invoiceId)
+        }
 
         // Step 4: Update sandbox scenario tracking on success
         if (isSandbox && isValid && invoice.diScenarioId) {
