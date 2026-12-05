@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import QRCode from 'qrcode'
 import Image from 'next/image'
+import { formatPKTDate, formatPKTDateTime } from '@/lib/date'
 
 
 interface InvoiceItem {
@@ -28,6 +29,7 @@ interface Seller {
 
 export interface PrintableInvoice {
     invoiceNumber: string
+    invoiceDate: string
     createdAt: string
     paymentMethod: string
     status: string
@@ -227,7 +229,10 @@ function PrintLayout({
                                 <strong>Invoice No.:</strong> {invoice.invoiceNumber}
                             </div>
                             <div style={{ fontSize: '10px' }}>
-                                <strong>Date:</strong> {new Date(invoice.createdAt).toLocaleString('en-PK')}
+                                <strong>Invoice Date:</strong> {formatPKTDate(invoice.invoiceDate)}
+                            </div>
+                            <div style={{ fontSize: '10px' }}>
+                                <strong>Entry Date:</strong> {formatPKTDateTime(invoice.createdAt)}
                             </div>
                             <div style={{ fontSize: '10px' }}>
                                 <strong>Payment:</strong> {invoice.paymentMethod}

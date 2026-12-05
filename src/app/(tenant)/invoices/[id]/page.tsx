@@ -168,7 +168,7 @@ export default function InvoiceDetailPage() {
                     <div>
                         <h1 className="text-page-title font-semibold tracking-tight text-ink">{invoice.invoiceNumber}</h1>
                         <p className="mt-0.5 text-ui-xs text-muted">
-                            Created {formatPKTDateTime(invoice.createdAt)} (PKT)
+                            Invoice date {formatPKTDate(invoice.invoiceDate)} · Entered {formatPKTDateTime(invoice.createdAt)} (PKT)
                         </p>
                     </div>
                     <div className="flex flex-col items-end gap-2">

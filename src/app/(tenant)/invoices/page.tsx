@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
-import { formatPKTDateTime } from '@/lib/date'
+import { formatPKTDate, formatPKTDateTime } from '@/lib/date'
 
 const InvoiceDIModal = dynamic(() => import('./InvoiceDIModal'), { ssr: false })
 
@@ -17,6 +17,7 @@ interface Invoice {
     paymentMethod: string
     status: string
     diInvoiceNumber: string | null
+    invoiceDate: string
     createdAt: string
 }
 
@@ -236,7 +237,8 @@ export default function InvoicesPage() {
                             <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Amount</th>
                             <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Payment</th>
                             <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Status</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Date & Time (PKT)</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Invoice Date</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Entry Date (PKT)</th>
                             <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Actions</th>
                         </tr>
                     </thead>
@@ -244,14 +246,14 @@ export default function InvoicesPage() {
                         {loading ? (
                             Array.from({ length: limit > 10 ? 10 : limit }).map((_, i) => (
                                 <tr key={i} className="border-b border-border-muted">
-                                    <td colSpan={7} className="px-3 py-2">
+                                    <td colSpan={8} className="px-3 py-2">
                                         <div className="h-4 rounded-full bg-border animate-pulse" />
                                     </td>
                                 </tr>
                             ))
                         ) : invoices.length === 0 ? (
                             <tr>
-                                <td colSpan={7} className="px-4 py-12 text-center text-muted text-sm">
+                                <td colSpan={8} className="px-4 py-12 text-center text-muted text-sm">
                                     No invoices found. Create your first invoice from the POS terminal.
                                 </td>
                             </tr>
@@ -268,6 +270,9 @@ export default function InvoicesPage() {
                                     <td className="px-3 py-2 text-ui-xs text-muted">{inv.paymentMethod}</td>
                                     <td className="px-3 py-2">
                                         <StatusBadge status={inv.status} />
+                                    </td>
+                                    <td className="px-3 py-2 text-ui-xs text-muted whitespace-nowrap">
+                                        {formatPKTDate(inv.invoiceDate)}
                                     </td>
                                     <td className="px-3 py-2 text-ui-xs text-muted whitespace-nowrap">
                                         {formatPKTDateTime(inv.createdAt)}

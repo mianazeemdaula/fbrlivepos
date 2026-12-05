@@ -11,7 +11,7 @@ export function formatPKTDateTime(dateInput: string | Date | number | null | und
         const parts = new Intl.DateTimeFormat('en-US', {
             timeZone: 'Asia/Karachi',
             day: '2-digit',
-            month: 'short',
+            month: '2-digit',
             year: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
@@ -19,7 +19,7 @@ export function formatPKTDateTime(dateInput: string | Date | number | null | und
         }).formatToParts(d)
 
         const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
-        return `${get('day')} ${get('month')} ${get('year')}, ${get('hour')}:${get('minute')} ${get('dayPeriod').toUpperCase()}`
+        return `${get('day')}/${get('month')}/${get('year')}, ${get('hour')}:${get('minute')} ${get('dayPeriod').toUpperCase()}`
     } catch {
         return d.toLocaleString()
     }
@@ -34,12 +34,12 @@ export function formatPKTDate(dateInput: string | Date | number | null | undefin
         const parts = new Intl.DateTimeFormat('en-US', {
             timeZone: 'Asia/Karachi',
             day: '2-digit',
-            month: 'short',
+            month: '2-digit',
             year: 'numeric',
         }).formatToParts(d)
 
         const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
-        return `${get('day')} ${get('month')} ${get('year')}`
+        return `${get('day')}/${get('month')}/${get('year')}`
     } catch {
         return d.toLocaleDateString()
     }
