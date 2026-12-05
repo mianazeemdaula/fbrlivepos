@@ -13,6 +13,7 @@ const navItems: Array<{ href: string; label: string; feature?: FeatureKey }> = [
     { href: '/pos', label: 'POS Terminal' },
     { href: '/invoices', label: 'Invoices' },
     { href: '/invoices/report', label: 'Report' },
+    { href: '/invoices/hs-report', label: 'HS Report' },
     { href: '/ledger-import', label: 'Ledger Import', feature: 'ledgerImport' as const },
     { href: '/direct-invoices', label: 'Direct Invoices', feature: 'directInvoices' as const },
     { href: '/customers', label: 'Customers' },
