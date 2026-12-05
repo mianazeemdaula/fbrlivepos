@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 interface HSRow {
     hsCode: string
@@ -28,21 +28,20 @@ export default function HSCodeReportPage() {
     const [rows, setRows] = useState<HSRow[]>([])
     const [loading, setLoading] = useState(false)
 
-    const load = useCallback(async () => {
+    // Each filter change aborts the previous request, so a slow reply for an older filter can't overwrite the table.
+    useEffect(() => {
+        const ctrl = new AbortController()
+        const params = new URLSearchParams()
+        if (from) params.set('from', from)
+        if (to) params.set('to', to)
+        if (hsCode.trim()) params.set('hsCode', hsCode.trim())
         setLoading(true)
-        try {
-            const params = new URLSearchParams()
-            if (from) params.set('from', from)
-            if (to) params.set('to', to)
-            if (hsCode.trim()) params.set('hsCode', hsCode.trim())
-            const res = await fetch(`/api/invoices/hs-report?${params}`)
-            if (res.ok) setRows((await res.json()).rows ?? [])
-        } catch { /* ignore */ } finally {
-            setLoading(false)
-        }
+        fetch(`/api/invoices/hs-report?${params}`, { signal: ctrl.signal })
+            .then(async res => { if (res.ok) setRows((await res.json()).rows ?? []) })
+            .catch(() => { /* aborted or offline */ })
+            .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
+        return () => ctrl.abort()
     }, [from, to, hsCode])
-
-    useEffect(() => { void load() }, [load])
 
     const totals = rows.reduce(
         (acc, r) => ({ value: acc.value + r.value, tax: acc.tax + r.tax, lines: acc.lines + r.lines }),
