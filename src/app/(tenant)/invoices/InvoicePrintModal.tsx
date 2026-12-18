@@ -244,7 +244,7 @@ function PrintLayout({
                             )}
                             {invoice.diInvoiceDate && (
                                 <div style={{ fontSize: '9px', color: '#1a5c2a' }}>
-                                    <strong>PRAL Date:</strong> {new Date(invoice.diInvoiceDate).toLocaleString('en-PK')}
+                                    <strong>PRAL Date:</strong> {formatPKTDateTime(invoice.diInvoiceDate)}
                                 </div>
                             )}
                         </td>

@@ -1,3 +1,4 @@
+import { parsePralDate } from '@/lib/date'
 import { NextRequest, NextResponse } from 'next/server'
 import { getTenantFromSession } from '@/lib/tenant/context'
 import { getDIClientForTenant, DIAuthError, DIConfigError } from '@/lib/di/client'
@@ -203,7 +204,7 @@ export async function POST(
                 status: isValid ? 'CONFIRMED' : 'FAILED',
                 confirmedAt: isValid ? new Date() : null,
                 diInvoiceNumber: response.invoiceNumber ?? null,
-                diInvoiceDate: response.dated ? new Date(response.dated) : null,
+                diInvoiceDate: parsePralDate(response.dated),
                 diStatusCode: response.validationResponse.statusCode,
                 diStatus: response.validationResponse.status,
                 diItemStatuses: response.validationResponse.invoiceStatuses

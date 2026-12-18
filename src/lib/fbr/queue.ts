@@ -1,3 +1,4 @@
+import { parsePralDate } from '@/lib/date'
 import { EventEmitter } from 'node:events'
 import { Socket } from 'node:net'
 import { Job, Queue, Worker } from 'bullmq'
@@ -470,7 +471,7 @@ async function processSubmissionJob(jobData: SubmissionJobData, attemptsMade: nu
             updateInvoiceForTenant(tenantId, invoiceId, {
                 status: isValid ? 'SUBMITTED' : 'FAILED',
                 diInvoiceNumber: response.invoiceNumber ?? null,
-                diInvoiceDate: response.dated ? new Date(response.dated) : null,
+                diInvoiceDate: parsePralDate(response.dated),
                 diStatusCode: response.validationResponse?.statusCode ?? null,
                 diStatus: response.validationResponse?.status ?? null,
                 diItemStatuses: response.validationResponse?.invoiceStatuses as object ?? undefined,
