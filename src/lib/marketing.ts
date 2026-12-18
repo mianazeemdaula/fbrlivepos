@@ -17,17 +17,18 @@ export type MarketingPlan = {
     features: string[]
 }
 
+// Product facts only: no customer counts or rates until they are real and measured.
 export const trustStats = [
-    { value: '500+', label: 'Businesses onboarded' },
-    { value: '99.8%', label: 'FBR approval rate' },
+    { value: 'IRN + QR', label: 'On every accepted invoice' },
+    { value: 'Sandbox', label: 'Test with FBR before going live' },
     { value: '<2s', label: 'DI response target' },
-    { value: '10,000+', label: 'Invoices processed' },
+    { value: 'No setup fee', label: 'Local PKR pricing' },
 ]
 
 export const featureHighlights = [
     {
-        title: 'Direct FBR submission',
-        description: 'Invoices go straight to the FBR DI API with IRN and QR code on every receipt.',
+        title: 'Real-time FBR submission',
+        description: "Invoices are submitted in real time to FBR's Digital Invoicing system through PRAL, FBR's licensed integrator, with IRN and QR code on every receipt.",
     },
     {
         title: 'Multi-business workspace',
@@ -40,20 +41,5 @@ export const featureHighlights = [
     {
         title: 'Audit-ready records',
         description: 'Every submission, response and change is logged for review.',
-    },
-]
-
-export const testimonials = [
-    {
-        quote: 'Saved 15 hours each week and gave our buyers more trust because every invoice had a proper QR and submission trail.',
-        author: 'CEO, Raza Trading Co., Karachi',
-    },
-    {
-        quote: 'The accountant creates invoices, management reviews them, and the platform keeps the whole trail ready for audit.',
-        author: 'Finance Manager, Lahore',
-    },
-    {
-        quote: 'Managing multiple client businesses from one place is the difference between a software tool and an actual practice platform.',
-        author: 'Chartered Accountant, Islamabad',
     },
 ]

@@ -14,9 +14,9 @@ const steps = [
 ]
 
 const sampleInvoices = [
-    { no: 'INV-1042', buyer: 'Raza Trading Co.', amount: 'PKR 118,000' },
-    { no: 'INV-1041', buyer: 'Al-Noor Stores', amount: 'PKR 42,480' },
-    { no: 'INV-1040', buyer: 'Metro Wholesale', amount: 'PKR 260,540' },
+    { no: 'INV-1042', buyer: 'Sample Buyer A', amount: 'PKR 118,000' },
+    { no: 'INV-1041', buyer: 'Sample Buyer B', amount: 'PKR 42,480' },
+    { no: 'INV-1040', buyer: 'Sample Buyer C', amount: 'PKR 260,540' },
 ]
 
 // Plans shown here come from the database on every request.
@@ -40,7 +40,7 @@ export default async function HomePage() {
                         <div>
                             <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                                Compliant with SRO 709(I)/2024
+                                Built for FBR Digital Invoicing · SRO 709(I)/2025
                             </span>
                             <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
                                 FBR digital invoicing, made simple.
@@ -63,8 +63,8 @@ export default async function HomePage() {
                         {/* Product preview */}
                         <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
                             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-3.5">
-                                <p className="text-sm font-semibold">Recent invoices</p>
-                                <span className="text-xs text-slate-500">Today</span>
+                                <p className="text-sm font-semibold">Sample invoices</p>
+                                <span className="text-xs text-slate-500">Demo data</span>
                             </div>
                             <ul className="divide-y divide-slate-100">
                                 {sampleInvoices.map((invoice) => (
