@@ -65,12 +65,15 @@ function buildLine(row: LedgerRow): { line: DirectLine; issues: string[] } {
     }
     if (row.customerError) issues.push(`${where}: ${row.customerError}`)
 
-    const { salesTaxApplicable } = calculateDILineValues({
+    const { salesTaxApplicable, totalValues } = calculateDILineValues({
         saleType: row.saleType,
         taxRate: row.taxRate,
         valueSalesExcludingST: row.valueExclST,
         fixedNotifiedValueOrRetailPrice: retailValue,
     })
+    // Tax charged on the retail value is inside it: the line totals its Retail Value and the
+    // value excluding tax is what is left (the sheet's own value column is not used).
+    const valueExclST = totalValues > 0 && retailValue ? round2(retailValue - salesTaxApplicable) : row.valueExclST
     return {
         issues,
         line: {
@@ -82,11 +85,11 @@ function buildLine(row: LedgerRow): { line: DirectLine; issues: string[] } {
             taxRate: row.taxRate,
             uom: row.uom,
             quantity: row.quantity,
-            unitPrice: round2(row.valueExclST / row.quantity),
-            valueExclST: row.valueExclST,
+            unitPrice: round2(valueExclST / row.quantity),
+            valueExclST,
             retailValue,
             salesTax: salesTaxApplicable,
-            lineTotal: round2(row.valueExclST + salesTaxApplicable),
+            lineTotal: round2(valueExclST + salesTaxApplicable),
             sroScheduleNo: row.sroScheduleNo,
             sroItemSerialNo: row.sroItemSerialNo,
         },

@@ -22,9 +22,10 @@ describe('direct invoice plan', () => {
         expect(plans).toHaveLength(2)
         const [first, second] = plans
         expect(first).toMatchObject({ sheetInvoiceNo: 'INV-1', invoiceDate: '2026-08-04', buyerName: 'Ali Traders', buyerCnic: '3520212345671', issues: [] })
-        expect(first.lines.map((line) => [line.productName, line.quantity, line.valueExclST])).toEqual([['16 kg Tin', 928, 401012], ['Jerry Cane', 10, 4290]])
-        // 3rd Schedule tax is on the retail value
+        // 3rd Schedule tax is on the retail value and included in it: the line totals the retail value (411,220)
+        expect(first.lines.map((line) => [line.productName, line.quantity, line.valueExclST])).toEqual([['16 kg Tin', 928, 337200.4], ['Jerry Cane', 10, 3608]])
         expect(first.lines[0].salesTax).toBe(74019.6)
+        expect(first.lines[0].lineTotal).toBe(411220)
         expect(second).toMatchObject({ sheetInvoiceNo: 'INV-2', subtotal: 90000, taxAmount: 16200, totalAmount: 106200, issues: [] })
     })
 
