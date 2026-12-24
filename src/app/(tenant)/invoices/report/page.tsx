@@ -16,6 +16,7 @@ interface ReportInvoice {
     status: string
     diInvoiceNumber: string | null
     confirmedAt: string | null
+    invoiceDate: string
     createdAt: string
     items: { name: string; quantity: number; unitPrice: number; taxAmount: number; lineTotal: number }[]
 }
@@ -104,12 +105,13 @@ export default function InvoiceReportPage() {
 
     function handleDownloadCSV() {
         const headers = [
-            'Invoice #', 'Date', 'FBR Invoice #', 'Buyer Name', 'Buyer NTN',
+            'Invoice #', 'Invoice Date', 'Submission Date', 'FBR Invoice #', 'Buyer Name', 'Buyer NTN',
             'Payment', 'Subtotal (PKR)', 'Discount (PKR)', 'GST (PKR)', 'Total (PKR)',
         ]
         const rows = invoices.map(inv => [
             inv.invoiceNumber,
-            formatPKTDate(inv.createdAt),
+            formatPKTDate(inv.invoiceDate),
+            formatPKTDateTime(inv.confirmedAt),
             inv.diInvoiceNumber ?? '',
             inv.buyerName ?? '',
             inv.buyerNTN ?? '',
@@ -121,7 +123,7 @@ export default function InvoiceReportPage() {
         ])
         // Summary row
         rows.push([])
-        rows.push(['', '', '', '', '', 'TOTALS',
+        rows.push(['', '', '', '', '', '', 'TOTALS',
             totals.subtotal.toFixed(2),
             totals.discount.toFixed(2),
             totals.tax.toFixed(2),
@@ -146,10 +148,17 @@ export default function InvoiceReportPage() {
             {/* ── Print-only header ───────────────────────────────────────── */}
             <style>{`
                 @media print {
-                    .no-print { display: none !important; }
+                    header, .no-print { display: none !important; }
                     .print-only { display: block !important; }
-                    body { background: white; }
-                    @page { margin: 18mm 14mm; }
+                    body { background: white; color: #000; }
+                    @page { size: A4 landscape; margin: 12mm; }
+                    .report-wrap { border: none !important; box-shadow: none !important; overflow: visible !important; }
+                    .report-table { border-collapse: collapse; font-size: 8.5pt; color: #000; }
+                    .report-table th, .report-table td { border: 1px solid #000; padding: 3px 5px !important; color: #000 !important; background: none !important; white-space: nowrap; max-width: none !important; }
+                    .report-table thead th { font-weight: 700; }
+                    .report-table thead { display: table-header-group; }
+                    .report-table tfoot td { font-weight: 700; border-top: 2px solid #000; }
+                    .report-table tr { page-break-inside: avoid; }
                 }
                 .print-only { display: none; }
             `}</style>
@@ -240,18 +249,37 @@ export default function InvoiceReportPage() {
                     {sellerNTN && <p className="text-sm text-center text-gray-500">NTN: {sellerNTN}</p>}
                     <h3 className="mt-3 text-base font-semibold text-center">FBR Submitted Invoices Report</h3>
                     <p className="text-sm text-center text-gray-500">
-                        Period: {from} to {to}
+                        Period: {formatPKTDate(from)} to {formatPKTDate(to)}
                         {paymentMethod ? ` · Payment: ${paymentMethod}` : ''}
                         {search ? ` · Search: "${search}"` : ''}
                     </p>
                     <p className="text-xs text-center text-gray-400 mt-1">
                         Generated: {formatPKTDateTime(new Date())} (PKT) · {meta.total} invoice{meta.total !== 1 ? 's' : ''}
                     </p>
-                    <hr className="mt-3 border-gray-300" />
+                    <table className="report-table mx-auto mt-4">
+                        <thead>
+                            <tr>
+                                <th>Invoices</th>
+                                <th className="text-right">Subtotal (PKR)</th>
+                                <th className="text-right">Discount (PKR)</th>
+                                <th className="text-right">GST (PKR)</th>
+                                <th className="text-right">Total incl. GST (PKR)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td className="text-center">{invoices.length}</td>
+                                <td className="text-right">{fmt(totals.subtotal)}</td>
+                                <td className="text-right">{fmt(totals.discount)}</td>
+                                <td className="text-right">{fmt(totals.tax)}</td>
+                                <td className="text-right">{fmt(totals.total)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 {/* ── Summary cards ───────────────────────────────────────── */}
-                <div className="mb-5 grid grid-cols-2 md:grid-cols-4 gap-3">
+                <div className="no-print mb-5 grid grid-cols-2 md:grid-cols-4 gap-3">
                     {[
                         { label: 'Invoices', value: String(meta.total) },
                         { label: 'Subtotal', value: `PKR ${fmt(totals.subtotal)}` },
@@ -266,7 +294,7 @@ export default function InvoiceReportPage() {
                 </div>
 
                 {/* ── Table ───────────────────────────────────────────────── */}
-                <div className="rounded-card border border-border bg-white shadow-card overflow-x-auto">
+                <div className="report-wrap rounded-card border border-border bg-white shadow-card overflow-x-auto">
                     {loading ? (
                         <div className="p-8 text-center text-sm text-muted">Loading…</div>
                     ) : invoices.length === 0 ? (
@@ -274,20 +302,21 @@ export default function InvoiceReportPage() {
                             No FBR-submitted invoices found for the selected filters.
                         </div>
                     ) : (
-                        <table className="w-full text-sm">
+                        <table className="report-table w-full text-sm">
                             <thead>
                                 <tr className="border-b border-border bg-surface-subtle">
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">#</th>
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Invoice #</th>
-                                    <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Date</th>
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Invoice Date</th>
+                                    <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Submission Date</th>
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">FBR Invoice #</th>
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Buyer</th>
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">NTN / CNIC</th>
                                     <th className="px-3 py-2 text-left text-xs font-medium text-muted whitespace-nowrap">Payment</th>
-                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Subtotal</th>
-                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Discount</th>
-                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">GST</th>
-                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Total</th>
+                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Subtotal (PKR)</th>
+                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Discount (PKR)</th>
+                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">GST (PKR)</th>
+                                    <th className="px-3 py-2 text-right text-xs font-medium text-muted whitespace-nowrap">Total (PKR)</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -296,7 +325,10 @@ export default function InvoiceReportPage() {
                                         <td className="px-3 py-2 text-xs text-muted">{(page - 1) * 200 + idx + 1}</td>
                                         <td className="px-3 py-2 font-medium text-ink whitespace-nowrap">{inv.invoiceNumber}</td>
                                         <td className="px-3 py-2 text-xs text-muted whitespace-nowrap">
-                                            {formatPKTDateTime(inv.createdAt)}
+                                            {formatPKTDate(inv.invoiceDate)}
+                                        </td>
+                                        <td className="px-3 py-2 text-xs text-muted whitespace-nowrap">
+                                            {formatPKTDateTime(inv.confirmedAt)}
                                         </td>
                                         <td className="px-3 py-2 text-xs font-mono text-success whitespace-nowrap">
                                             {inv.diInvoiceNumber ?? <span className="text-muted">—</span>}
@@ -304,32 +336,32 @@ export default function InvoiceReportPage() {
                                         <td className="px-3 py-2 text-ink max-w-[180px] truncate">{inv.buyerName || '—'}</td>
                                         <td className="px-3 py-2 text-xs text-muted font-mono">{inv.buyerNTN || '—'}</td>
                                         <td className="px-3 py-2 text-xs text-muted">{inv.paymentMethod}</td>
-                                        <td className="px-3 py-2 text-right text-ink">PKR {fmt(inv.subtotal)}</td>
+                                        <td className="px-3 py-2 text-right text-ink">{fmt(inv.subtotal)}</td>
                                         <td className="px-3 py-2 text-right text-muted">
-                                            {Number(inv.discountAmount) > 0 ? `PKR ${fmt(inv.discountAmount)}` : '—'}
+                                            {Number(inv.discountAmount) > 0 ? fmt(inv.discountAmount) : '—'}
                                         </td>
-                                        <td className="px-3 py-2 text-right text-ink">PKR {fmt(inv.taxAmount)}</td>
-                                        <td className="px-3 py-2 text-right font-semibold text-ink">PKR {fmt(inv.totalAmount)}</td>
+                                        <td className="px-3 py-2 text-right text-ink">{fmt(inv.taxAmount)}</td>
+                                        <td className="px-3 py-2 text-right font-semibold text-ink">{fmt(inv.totalAmount)}</td>
                                     </tr>
                                 ))}
                             </tbody>
                             {/* Totals footer */}
                             <tfoot>
                                 <tr className="border-t-2 border-border bg-surface-subtle font-semibold">
-                                    <td colSpan={7} className="px-3 py-2 text-sm text-ink">
+                                    <td colSpan={8} className="px-3 py-2 text-sm text-ink">
                                         Totals — {invoices.length} invoice{invoices.length !== 1 ? 's' : ''}
                                         {meta.total > invoices.length && (
-                                            <span className="ml-2 text-xs font-normal text-muted">
+                                            <span className="no-print ml-2 text-xs font-normal text-muted">
                                                 (showing {invoices.length} of {meta.total})
                                             </span>
                                         )}
                                     </td>
-                                    <td className="px-3 py-2 text-right text-ink">PKR {fmt(totals.subtotal)}</td>
+                                    <td className="px-3 py-2 text-right text-ink">{fmt(totals.subtotal)}</td>
                                     <td className="px-3 py-2 text-right text-muted">
-                                        {totals.discount > 0 ? `PKR ${fmt(totals.discount)}` : '—'}
+                                        {totals.discount > 0 ? fmt(totals.discount) : '—'}
                                     </td>
-                                    <td className="px-3 py-2 text-right text-ink">PKR {fmt(totals.tax)}</td>
-                                    <td className="px-3 py-2 text-right text-ink">PKR {fmt(totals.total)}</td>
+                                    <td className="px-3 py-2 text-right text-ink">{fmt(totals.tax)}</td>
+                                    <td className="px-3 py-2 text-right text-ink">{fmt(totals.total)}</td>
                                 </tr>
                             </tfoot>
                         </table>
